@@ -193,7 +193,7 @@
         <div id="htBlock" style="margin-top:7px">
           <label>Hình thức thanh toán</label>
           <select id="ht" onchange="onHt()"><option>Tiền mặt</option><option>Chuyển khoản</option></select>
-          <div id="htTKWrap" style="display:none;margin-top:7px"><label>Tài khoản nhận</label><select id="htTK" onchange="render()"><option>TK công ty Fuji</option><option>TK Anh Hưng</option><option>TK Anh Vũ</option><option>TK Anh Huy</option></select></div>
+          <div id="htTKWrap" style="display:none;margin-top:7px"><label>Tài khoản nhận</label><select id="htTK" onchange="render()"><option>TK công ty Fuji</option><option>TK Anh Huy</option><option>TK Happy Day</option></select></div>
         </div>
         <label>Người thu tiền</label><input id="thu" oninput="render()" placeholder="Tên người thu">
         <div id="dathuWrap" style="display:none"><label>Số tiền đã thu (đ)</label><input id="dathu" type="number" inputmode="numeric" placeholder="0" oninput="render()"></div>
@@ -357,7 +357,7 @@
     <div id="tab-nt" class="tab-pane" style="display:none">
       <div class="card">
         <h2>Nộp tiền về TK công ty</h2>
-        <div class="muted" style="margin-bottom:8px">Đơn đã thanh toán, người thu giữ tiền, chưa nộp về TK công ty Fuji (từ 01/10/2026). Không gồm đơn khách trả vào TK công ty Fuji / TK Anh Hưng.</div>
+        <div class="muted" style="margin-bottom:8px">Đơn đã thanh toán, người thu giữ tiền, chưa nộp về TK công ty Fuji (từ 01/10/2026). Không gồm đơn khách trả vào TK công ty Fuji / TK Happy Day / TK Anh Hưng (cũ).</div>
         <div class="row">
           <div style="flex:1"><label>Người thu</label><select id="ntNguoi" onchange="ntVe()"></select></div>
           <div style="flex:1"><label>Ngày nộp</label><input id="ntNgay" type="date"></div>
@@ -589,7 +589,7 @@
     <label>Hình thức</label>
     <select id="ptHt" onchange="ptOnHt()"><option>Tiền mặt</option><option>Chuyển khoản</option></select>
     <div id="ptTkWrap" style="display:none"><label>Tài khoản nhận</label>
-      <select id="ptTk"><option>TK công ty Fuji</option><option>TK Anh Hưng</option><option>TK Anh Vũ</option><option>TK Anh Huy</option></select>
+      <select id="ptTk"><option>TK công ty Fuji</option><option>TK Anh Huy</option><option>TK Happy Day</option></select>
     </div>
     <label>Người thu</label>
     <input id="ptThu" placeholder="Tên người thu">
@@ -801,6 +801,7 @@ function onKhSel(){
   box.style.display='block';
   box.innerHTML='SĐT: '+(k.sdt||'—')+' &nbsp;·&nbsp; '+(k.qh||'—')+' &nbsp;·&nbsp; '+k.tt+(k.tt==='Công nợ'?' ('+k.kyhan+' ngày)':'');
   document.getElementById('tt').value=(k.tt==='Công nợ')?'Chưa thanh toán':'Đã thanh toán';
+  (function(){var st=document.getElementById('htTK');[].slice.call(st.options).forEach(function(o){if(o.getAttribute('data-cu'))st.removeChild(o)})})(); /* bo option TK cu khi doi khach */
   document.getElementById('ht').value='Tiền mặt';document.getElementById('htTKWrap').style.display='none';onTt();
   document.getElementById('vbTien').removeAttribute('data-tay'); /* khach moi -> thu ho lai tu theo tong */
   if(document.getElementById('viba').checked)vbFill(true); /* doi khach -> nguoi nhan theo khach moi */
@@ -871,7 +872,7 @@ function khGoiYAn(){document.getElementById('khGoiY').style.display='none';khTxt
  * Link bill vao HoaDon + 1 dot o tab DoiSoatCK. Khong doi tien, khong doi Hinh thuc TT. */
 var NT={chon:{},anh:null,ds:[]};
 var NT_TU='2026-10-01';
-var NT_BO=['TK công ty Fuji','TK Anh Hưng'];
+var NT_BO=['TK công ty Fuji','TK Anh Hưng','TK Happy Day'];
 function ntIso(s){var p=String(s||'').slice(0,10).split('/');return p.length===3?(p[2]+'-'+('0'+p[1]).slice(-2)+'-'+('0'+p[0]).slice(-2)):''}
 function ntKhoa(s){return khBoDau(s).replace(/^(mr|anh|a|chi|c)\s+/,'')}
 function ntGop(){
@@ -1403,7 +1404,13 @@ function huyThayThe(){
   $('coc').value=p.coc||'';
   $('tt').value=p.tt||'Chưa thanh toán';onTt();
   $('dathu').value=(p.tt==='Thanh toán 1 phần')?p.dathu:'';
-  var tk=[].map.call($('htTK').options,function(o){return o.value});
+  // 30/11/2026: xoa option TK cu (TK Anh Vu, TK Anh Hung) khoi danh sach; don cu van giu dung hinh thuc khi sua
+  var selTK=$('htTK');
+  [].slice.call(selTK.options).forEach(function(o){if(o.getAttribute('data-cu'))selTK.removeChild(o)});
+  if(/^TK /.test(p.ht||'')&&[].map.call(selTK.options,function(o){return o.value}).indexOf(p.ht)<0){
+    var oc=document.createElement('option');oc.value=p.ht;oc.textContent=p.ht+' (cũ)';oc.setAttribute('data-cu','1');selTK.appendChild(oc);
+  }
+  var tk=[].map.call(selTK.options,function(o){return o.value});
   if(tk.indexOf(p.ht)>=0){$('ht').value='Chuyển khoản';$('htTK').value=p.ht}else{$('ht').value='Tiền mặt'}
   onHt();
   $('thu').value=p.thu||'';$('ghichu').value=p.ghichu||'';
