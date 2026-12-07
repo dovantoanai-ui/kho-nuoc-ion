@@ -2189,14 +2189,20 @@ function cocPopupOk(){
 function hnTonCalc(){
   var r={};VB_SKU.forEach(function(s){r[s[0]]={ma:s[0],ten:s[1],moc:0,mocNgay:'',nhap:0,ban:0,tra:0,ton:0}});
   var mk={};
-  HNKK.forEach(function(k){if(!r[k.ma])return;var y=vbYmd(k.ngay);if(!mk[k.ma]||y>=mk[k.ma].y)mk[k.ma]={y:y,v:Number(k.dem)||0,n:k.ngay}});
+  /* 07/12/2026: so gio tao (so ms trong ID) de don CUNG NGAY kiem ke nhung tao SAU luc kiem van tru ton */
+  function tsOf(id){var m=String(id||'').match(/(\d{12,14})/);return m?Number(m[1]):0}
+  HNKK.forEach(function(k){if(!r[k.ma])return;var y=vbYmd(k.ngay),t=tsOf(k.id),c=mk[k.ma];
+    if(!c||y>c.y||(y===c.y&&t>=c.t))mk[k.ma]={y:y,t:t,v:Number(k.dem)||0,n:k.ngay}});
   Object.keys(mk).forEach(function(m){r[m].moc=mk[m].v;r[m].mocNgay=mk[m].n});
-  function sau(ma,ngay){return !mk[ma]||vbYmd(ngay)>mk[ma].y}
-  HNPK.forEach(function(x){var o=r[x.ma];if(!o||!sau(x.ma,x.ngay))return;if(x.loai==='Trả Hạ Long')o.tra+=Number(x.sl)||0;else o.nhap+=Number(x.sl)||0});
+  function sau(ma,ngay,id){var c=mk[ma];if(!c)return true;var y=vbYmd(ngay);
+    if(y!==c.y)return y>c.y;
+    var t=tsOf(id);return c.t>0&&t>0&&t>c.t; /* cung ngay: chi tinh neu tao sau luc kiem */
+  }
+  HNPK.forEach(function(x){var o=r[x.ma];if(!o||!sau(x.ma,x.ngay,x.id))return;if(x.loai==='Trả Hạ Long')o.tra+=Number(x.sl)||0;else o.nhap+=Number(x.sl)||0});
   var vb={};VB.forEach(function(v){vb[v.id]=1});
   HD.forEach(function(x){
     if(x.kho!=='Hà Nội'||vb[x.id])return; /* don giao VIBA tru kho VIBA, khong tru kho HN */
-    var ma=hnMaOf(x.sp),o=r[ma];if(!o||ma==='SP02'||!sau(ma,x.ngay))return;o.ban+=Number(x.sl)||0;
+    var ma=hnMaOf(x.sp),o=r[ma];if(!o||ma==='SP02'||!sau(ma,x.ngay,x.id))return;o.ban+=Number(x.sl)||0;
   });
   Object.keys(r).forEach(function(m){r[m].ton=r[m].moc+r[m].nhap-r[m].ban-r[m].tra});
   return r;
